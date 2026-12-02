@@ -104,20 +104,12 @@ jobs:
               --notes "APK terbaru dari branch main. Universal = semua ABI; sisanya per-ABI. Release APK **tersign** (key NGODEAI-RELEASE); debug unsigned."
           gh release upload pre-release dist/*.apk --clobber
           # prune: buang aset lama yang tidak lagi dihasilkan (rolling bersih)
-          gh api "repos/$GITHUB_REPOSITORY/releases/tags/pre-release" --paginate             --jq '.assets[] | select(.name | endswith(".apk")) | [.name, .url] | @tsv' |
-          while IFS=
-
-      # ---------- Release resmi saat tag v* ----------
-      - name: Release ke GitHub Releases saat tag v*
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: dist/*.apk
-          generate_release_notes: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-\t' read -r name url; do
-            [ -f "dist/$name" ] || { echo "prune: $name"; gh api -X DELETE "$url"; }
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/pre-release" --jq '.assets[] | "\(.id) \(.name)"' |
+          while read -r assetId assetName; do
+            if [ ! -f "dist/$assetName" ]; then
+              echo "prune: $assetName"
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$assetId"
+            fi
           done
 
       # ---------- Release resmi saat tag v* ----------
