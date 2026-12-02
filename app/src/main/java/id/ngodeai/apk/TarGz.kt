@@ -40,7 +40,13 @@ object TarGz {
 
                 val padded = ((size + BLOCK - 1) / BLOCK) * BLOCK // size dibulatkan ke 512
                 val padding = padded - size
-                val path = safePath(destDir, name) ?: run { skipFully(tar, padded); continue }
+                val path = safePath(destDir, name)
+if (path == null) {
+    skipFully(tar, padded)
+    total += size
+    onProgress?.invoke(total)
+    continue
+}
 
                 when (typeflag) {
                     'L' -> { // GNU long name: isi data = nama entri berikutnya
