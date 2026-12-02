@@ -5,7 +5,7 @@ import id.ngodeai.storage.KeyValueStorage
 import id.ngodeai.storage.PlatformInfo
 import io.ktor.client.HttpClient
 
-/** Service locator sederhana (tanpa DI framework); diisi actual di androidMain. */
+/** Service locator sederhana; actual di androidMain/desktopMain. */
 expect object AppGraph {
     val httpClient: HttpClient
     val storage: KeyValueStorage

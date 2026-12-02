@@ -1,28 +1,16 @@
 package id.ngodeai.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import id.ngodeai.ui.theme.NgodeAiTheme
+import androidx.compose.runtime.remember
+import id.ngodeai.di.AppGraph
+import id.ngodeai.storage.SettingsRepository
+import id.ngodeai.viewmodel.ChatViewModel
 
-/** Placeholder K1 — diganti AppNav penuh di K2 (chat) / K3 (settings) / K4 (feed). */
+/** Root app — nav penuh menyusul di K3; saat ini chat langsung. */
 @Composable
 fun AppRoot() {
-    NgodeAiTheme {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(">_ NgodeAI", style = MaterialTheme.typography.headlineMedium)
-            Text("v0.3.0-K1 fondasi KMP", style = MaterialTheme.typography.bodySmall)
-        }
+    val vm = remember {
+        ChatViewModel(AppGraph.httpEngine, SettingsRepository(AppGraph.storage))
     }
+    ChatScreen(vm)
 }
