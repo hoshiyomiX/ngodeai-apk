@@ -1,6 +1,6 @@
 # NgodeAI APK
 
-[![Build APK](https://github.com/fikriaf/ngodeai-apk/actions/workflows/build-apk.yml/badge.svg)](https://github.com/fikriaf/ngodeai-apk/actions/workflows/build-apk.yml)
+[![Build APK](https://github.com/hoshiyomiX/ngodeai-apk/actions/workflows/build-apk.yml/badge.svg)](https://github.com/hoshiyomiX/ngodeai-apk/actions/workflows/build-apk.yml)
 
 Chat AI **berfokus untuk coding** di Android: [ngodeai-cli](https://github.com/fikriaf/ngodeai-cli)
 dijalankan di dalam rootfs **Ubuntu 24.04 arm64** via **proot** (Tanpa root),
