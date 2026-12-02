@@ -30,7 +30,7 @@ else
   curl -fSL --retry 3 -o "$CACHE/ubuntu-rootfs.tar.gz" "$UBUNTU_URL"
   cp "$CACHE/ubuntu-rootfs.tar.gz" "$ROOTFS"
 fi
-tar -tzf "$ROOTFS" | head -3 >/dev/null   # sanity: arsip valid
+tar -tzf "$ROOTFS" >/dev/null             # sanity: uji arsip penuh (hindari SIGPIPE dari head)
 log "rootfs OK: $(du -h "$ROOTFS" | cut -f1)"
 
 # ---------- 2. ngodeai ----------
