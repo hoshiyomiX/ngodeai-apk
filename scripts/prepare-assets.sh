@@ -40,7 +40,7 @@ else
   log "mengunduh ngodeai v${NGODEAI_VERSION} linux_arm64…"
   curl -fSL --retry 3 -o "$CACHE/ngodeai.tar.gz" "$NGODEAI_URL"
   tar -xzf "$CACHE/ngodeai.tar.gz" -C "$CACHE"
-  BIN="$(find "$CACHE" -maxdepth 2 -type f -name ngodeai | head -1)"
+  BIN="$(find "$CACHE" -maxdepth 2 -type f -name "ngodeai*" | head -1)"
   [[ -n "$BIN" ]] || { echo "binary ngodeai tidak ditemukan di tarball" >&2; exit 1; }
   install -m 0755 "$BIN" "$DEST/ngodeai"
 fi
