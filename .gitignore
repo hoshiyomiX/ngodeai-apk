@@ -1,0 +1,22 @@
+# Gradle
+.gradle/
+build/
+**/build/
+local.properties
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Aset runtime besar diunduh saat CI (jangan dikomit)
+app/src/main/assets/runtime/
+
+# Runtime lokal
+ngodeai/
+runtime-cache/
+*.log
+
+# Artefak sesi agent (bukan bagian repo)
+RENCANA.md
+MEMORI.md

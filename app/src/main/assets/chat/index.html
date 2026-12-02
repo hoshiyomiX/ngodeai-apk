@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NgodeAI</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">&gt;_</span>
+    <span class="title">NgodeAI <small id="runtime-badge">memuat…</small></span>
+  </div>
+  <div class="topbar-actions">
+    <button id="btn-clear" class="icon-btn" title="Percakapan baru">🗑</button>
+    <button id="btn-settings" class="icon-btn" title="Pengaturan">⚙️</button>
+  </div>
+</header>
+
+<main id="chat" class="chat">
+  <div id="welcome" class="welcome">
+    <h1>NgodeAI</h1>
+    <p>Asisten coding di Ubuntu proot — <b>tanpa root</b>.</p>
+    <div class="hints">
+      <button class="hint" data-fill="Jelaskan struktur proyek di folder ini">Jelaskan struktur proyek ini</button>
+      <button class="hint" data-fill="Buat fungsi debounce di JavaScript dengan test-nya">Buat fungsi debounce + test</button>
+      <button class="hint" data-fill="Temukan bug di file src/main dan perbaiki">Temukan &amp; perbaiki bug</button>
+    </div>
+    <p class="note" id="welcome-note"></p>
+  </div>
+  <div id="messages"></div>
+</main>
+
+<footer class="composer">
+  <button id="btn-cancel" class="cancel hidden" title="Hentikan">■</button>
+  <textarea id="input" rows="1" placeholder="Tanya apa saja soal coding…" autofocus></textarea>
+  <button id="btn-send" class="send" title="Kirim">➤</button>
+</footer>
+
+<!-- Modal pengaturan -->
+<div id="settings-modal" class="modal hidden">
+  <div class="modal-card">
+    <h2>Pengaturan</h2>
+
+    <label>Provider</label>
+    <select id="set-provider">
+      <option value="anthropic">Anthropic (Claude)</option>
+      <option value="openai">OpenAI</option>
+      <option value="gemini">Google Gemini</option>
+    </select>
+
+    <label id="lbl-key">API Key</label>
+    <input id="set-key" type="password" placeholder="sk-…" autocomplete="off">
+
+    <label>Model <small>(opsional — kosong = default CLI)</small></label>
+    <input id="set-model" type="text" placeholder="mis. claude-sonnet-4-5">
+
+    <label>Folder proyek di perangkat</label>
+    <input id="set-projectdir" type="text" placeholder="/sdcard/coding-sachet/proyekku">
+
+    <div class="modal-actions">
+      <button id="btn-settings-cancel">Batal</button>
+      <button id="btn-settings-save" class="primary">Simpan</button>
+    </div>
+    <p class="note">API key disimpan di penyimpanan aplikasi (tidak terekspos aplikasi lain).</p>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
