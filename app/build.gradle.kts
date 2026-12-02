@@ -18,7 +18,10 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 shrink + obfuscate (kode app + library); resource shrinker ikut aktif.
+            // Aset (assets/) tidak disentuh resource shrinker — runtime rootfs/binary aman.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // APK ini didistribusikan via sideload (GitHub Releases), bukan Play Store;
             // targetSdk 28 disengaja demi exec() proot dari filesDir (W^X, lihat README).
