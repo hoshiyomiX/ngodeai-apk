@@ -58,19 +58,6 @@ android {
         versionName = "0.3.0"
     }
 
-    buildTypes {
-        release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("release")
-            lint {
-                checkReleaseBuilds = false
-                abortOnError = false
-            }
-        }
-    }
-
     signingConfigs {
         create("release") {
             // Material signing disuntik CI via env (GitHub Secrets).
@@ -88,6 +75,20 @@ android {
             }
         }
     }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("release")
+            lint {
+                checkReleaseBuilds = false
+                abortOnError = false
+            }
+        }
+    }
+
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
