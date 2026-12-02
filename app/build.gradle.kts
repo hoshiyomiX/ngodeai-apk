@@ -20,6 +20,12 @@ android {
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // APK ini didistribusikan via sideload (GitHub Releases), bukan Play Store;
+            // targetSdk 28 disengaja demi exec() proot dari filesDir (W^X, lihat README).
+            lint {
+                checkReleaseBuilds = false
+                abortOnError = false
+            }
         }
     }
 
