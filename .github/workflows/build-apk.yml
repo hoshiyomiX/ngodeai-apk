@@ -19,8 +19,9 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      # ubuntu-latest sudah membawa Android SDK + license diterima
+      - name: Verify Android SDK
+        run: sdkmanager --version | head -1
 
       # Gradle versi eksplisit (wrapper jar tidak dikomit di repo ini)
       - name: Install Gradle 8.9
