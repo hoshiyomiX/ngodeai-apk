@@ -84,8 +84,8 @@ jobs:
         run: |
           gradle :composeApp:assembleDebug :composeApp:assembleRelease --no-daemon
           mkdir -p dist
-          cp composeApp/build/outputs/apk/debug/app-debug.apk   dist/NgodeAI-universal-debug.apk
-          cp composeApp/build/outputs/apk/release/app-release.apk dist/NgodeAI-universal-release-signed.apk
+          cp composeApp/build/outputs/apk/debug/debug.apk   dist/NgodeAI-universal-debug.apk
+          cp composeApp/build/outputs/apk/release/release.apk dist/NgodeAI-universal-release-signed.apk
 
       - name: Build APK per-ABI
         run: |
@@ -93,8 +93,8 @@ jobs:
             echo "=== build $abi ==="
             # clean: mergeDebugAssets bisa membawa sisa aset konfigurasi -Pabi sebelumnya
             gradle :composeApp:clean :composeApp:assembleDebug :composeApp:assembleRelease --no-daemon -Pabi=$abi
-            cp composeApp/build/outputs/apk/debug/app-debug.apk   dist/NgodeAI-$abi-debug.apk
-            cp composeApp/build/outputs/apk/release/app-release.apk dist/NgodeAI-$abi-release-signed.apk
+            cp composeApp/build/outputs/apk/debug/debug.apk   dist/NgodeAI-$abi-debug.apk
+            cp composeApp/build/outputs/apk/release/release.apk dist/NgodeAI-$abi-release-signed.apk
           done
           ls -lh dist/
 
