@@ -13,10 +13,9 @@ local.properties
 app/src/main/assets/runtime/
 
 # Runtime lokal
-ngodeai/
 runtime-cache/
 *.log
 
-# Artefak sesi agent (bukan bagian repo)
+# Catatan sesi agent (bukan bagian repo publik)
 RENCANA.md
 MEMORI.md
