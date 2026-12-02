@@ -85,7 +85,7 @@ for ABI in $ABIS; do
     else
       log "release tidak cocok/gagal — fallback deb Termux $PRARCH"
       rm -f "$CACHE/proot-release"
-      curl -fSL --retry 3 -o "$CACHE/proot-$PRARCH.deb" "$TERMUX_PROOT_BASE_${PRARCH}.deb"
+      curl -fSL --retry 3 -o "$CACHE/proot-$PRARCH.deb" "${TERMUX_PROOT_BASE}_${PRARCH}.deb"
       rm -rf "$CACHE/proot-deb" && mkdir -p "$CACHE/proot-deb"
       dpkg-deb -x "$CACHE/proot-$PRARCH.deb" "$CACHE/proot-deb"
       install -m 0755 "$CACHE/proot-deb/data/data/com.termux/files/usr/bin/proot" "$OUT/proot"
