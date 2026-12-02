@@ -40,13 +40,38 @@ jobs:
         env:
           RUNTIME_CACHE: ${{ github.workspace }}/../runtime-cache
 
+      # ---------- Signing material dari GitHub Secrets ----------
+      # KEYSTORE_BASE64 = key PEM + cert PEM (PKCS8 + X.509, dijamin pasangannya)
+      - name: Siapkan keystore PKCS12 dari secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          KS="$RUNNER_TEMP/release.keystore"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release-material.pem"
+          openssl pkcs12 -export \
+            -in "$RUNNER_TEMP/release-material.pem" \
+            -out "$KS" \
+            -name "$KEY_ALIAS" \
+            -passout env:KEYSTORE_PASSWORD
+          # verifikasi keystore terbaca
+          keytool -list -keystore "$KS" -storepass "$KEYSTORE_PASSWORD" | head -5
+          {
+            echo "KEYSTORE_FILE=$KS"
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "KEY_ALIAS=$KEY_ALIAS"
+            echo "KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
       # ---------- Build: universal + per-ABI ----------
       - name: Build universal APK (semua ABI)
         run: |
           gradle assembleDebug assembleRelease --no-daemon
           mkdir -p dist
           cp app/build/outputs/apk/debug/app-debug.apk   dist/NgodeAI-universal-debug.apk
-          cp app/build/outputs/apk/release/app-release-unsigned.apk dist/NgodeAI-universal-release-unsigned.apk
+          cp app/build/outputs/apk/release/app-release.apk dist/NgodeAI-universal-release-signed.apk
 
       - name: Build APK per-ABI
         run: |
@@ -55,9 +80,18 @@ jobs:
             # clean: mergeDebugAssets bisa membawa sisa aset konfigurasi -Pabi sebelumnya
             gradle clean assembleDebug assembleRelease --no-daemon -Pabi=$abi
             cp app/build/outputs/apk/debug/app-debug.apk   dist/NgodeAI-$abi-debug.apk
-            cp app/build/outputs/apk/release/app-release-unsigned.apk dist/NgodeAI-$abi-release-unsigned.apk
+            cp app/build/outputs/apk/release/app-release.apk dist/NgodeAI-$abi-release-signed.apk
           done
           ls -lh dist/
+
+      # ---------- Verifikasi signature ----------
+      - name: Verifikasi signature (apksigner)
+        run: |
+          APKSIGNER="$(find "$ANDROID_HOME" -name apksigner | sort | tail -1)"
+          echo "pakai: $APKSIGNER"
+          for f in dist/*release-signed.apk; do
+            "$APKSIGNER" verify --print-certs "$f" | sed "s|^|$(basename "$f"): |"
+          done
 
       # ---------- Pre-release rolling (diperbarui tiap push) ----------
       - name: Upload ke pre-release
@@ -67,7 +101,7 @@ jobs:
           gh release view pre-release >/dev/null 2>&1 || \
             gh release create pre-release --prerelease \
               --title "Pre-release (build otomatis)" \
-              --notes "APK terbaru dari branch main. Universal = semua ABI; sisanya per-ABI. Release unsigned — perlu di-sign sendiri bila perlu."
+              --notes "APK terbaru dari branch main. Universal = semua ABI; sisanya per-ABI. Release APK **tersign** (key NGODEAI-RELEASE); debug unsigned."
           gh release upload pre-release dist/*.apk --clobber
 
       # ---------- Release resmi saat tag v* ----------

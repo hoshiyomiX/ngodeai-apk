@@ -16,6 +16,24 @@ android {
         versionName = "0.1.0"
     }
 
+    signingConfigs {
+        create("release") {
+            // Material signing disuntik CI via env (GitHub Secrets).
+            // Tanpa env (build lokal tanpa setup) → tetap unsigned, tidak error.
+            val ksPath = System.getenv("KEYSTORE_FILE")
+            val ksPass = System.getenv("KEYSTORE_PASSWORD")
+            val kAlias = System.getenv("KEY_ALIAS")
+            val kPass = System.getenv("KEY_PASSWORD")
+            if (ksPath != null && ksPass != null && kAlias != null && kPass != null) {
+                storeFile = file(ksPath)
+                storeType = "PKCS12"
+                storePassword = ksPass
+                keyAlias = kAlias
+                keyPassword = kPass
+            }
+        }
+    }
+
     buildTypes {
         release {
             // R8 shrink + obfuscate (kode app + library); resource shrinker ikut aktif.
@@ -23,6 +41,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("release")
             // APK ini didistribusikan via sideload (GitHub Releases), bukan Play Store;
             // targetSdk 28 disengaja demi exec() proot dari filesDir (W^X, lihat README).
             lint {

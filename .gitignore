@@ -17,6 +17,9 @@ runtime-assets/
 runtime-cache/
 *.log
 
+# Material signing lokal (JANGAN dikomit — backup di GitHub Secrets)
+keystore-local/
+
 # Catatan sesi agent (bukan bagian repo publik)
 RENCANA.md
 MEMORI.md
