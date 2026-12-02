@@ -10,11 +10,12 @@ import kotlin.concurrent.thread
  * Diekspos ke WebView sebagai `window.NgodeAI`.
  *
  * Kontrak JSON:
- *   sendPrompt(prompt, projectDir)  -> {"ok":true,"output":"..."} | {"ok":false,"error":"..."}
+ *   sendPrompt(prompt, projectDir)  -> {"ok":true,"queued":true} (hasil via event ngodeai:response)
  *   bootstrap()                     -> {"ok":true,"message":"..."}
- *   isBootstrapped()                -> {"ok":true,"ready":true|false,"message":"..."}
- *   saveSettings(json)              -> {"ok":true}
- *   loadSettings()                  -> {"ok":true,"settings":{...}}
+ *   isBootstrapped()                -> {"ok":true,"ready":bool,"message":"..."}
+ *   saveSettings(json) / loadSettings()
+ *   fetchModels()                   -> {"ok":true,"models":[...]} (blokir; panggil via thread pool JS)
+ *   pingProvider()                  -> {"ok":bool,"ms":n} (blokir)
  *   cancel()                        -> {"ok":true}
  */
 @Keep
@@ -50,9 +51,15 @@ class ChatBridge(private val activity: android.app.Activity, private val webView
         }
 
         val thread = thread(start = true) {
+            val t0 = System.currentTimeMillis()
             try {
                 val out = session.runPrompt(prompt, projectDir, cfg)
-                emitEvent("ngodeai:response", JSONObject().put("ok", true).put("output", out).toString())
+                val ms = System.currentTimeMillis() - t0
+                emitEvent("ngodeai:response", JSONObject()
+                    .put("ok", true)
+                    .put("output", out)
+                    .put("ms", ms)
+                    .toString())
             } catch (e: Exception) {
                 emitEvent("ngodeai:response", err("CLI error: ${e.message}"))
             } finally {
@@ -63,21 +70,46 @@ class ChatBridge(private val activity: android.app.Activity, private val webView
         return JSONObject().put("ok", true).put("queued", true).toString()
     }
 
+    /** Ambil daftar model dari gateway (blokir — panggil dari thread JS bridge). */
+    @android.webkit.JavascriptInterface
+    fun fetchModels(): String {
+        val cfg = settings.load()
+        val apiKey = cfg.optString("NGODEAI_API_KEY", "")
+        if (apiKey.isBlank()) {
+            return JSONObject().put("ok", false).put("error", "API key ngodeai.net belum diisi").toString()
+        }
+        val baseUrl = cfg.optString("NGODEAI_BASE_URL", ProotSession.DEFAULT_BASE_URL)
+        return ProotSession.fetchModels(apiKey, baseUrl)
+    }
+
+    /** Ukur latensi gateway (blokir — panggil dari thread JS bridge). */
+    @android.webkit.JavascriptInterface
+    fun pingProvider(): String {
+        val cfg = settings.load()
+        val apiKey = cfg.optString("NGODEAI_API_KEY", "")
+        if (apiKey.isBlank()) {
+            return JSONObject().put("ok", false).put("error", "API key ngodeai.net belum diisi").toString()
+        }
+        val baseUrl = cfg.optString("NGODEAI_BASE_URL", ProotSession.DEFAULT_BASE_URL)
+        return ProotSession.pingProvider(apiKey, baseUrl)
+    }
+
     /** Pasang runtime (rootfs + binary) dari assets bila belum ada. */
     @android.webkit.JavascriptInterface
     fun bootstrap(): String = try {
         val msg = BootstrapManager.install(activity)
         JSONObject().put("ok", true).put("message", msg).toString()
-    } catch (e: Exception) {
+    } catch (e:Exception) {
         err("Bootstrap gagal: ${e.message}")
     }
 
     @android.webkit.JavascriptInterface
     fun isBootstrapped(): String = try {
+        val ready = BootstrapManager.isInstalled(activity)
         JSONObject()
             .put("ok", true)
-            .put("ready", BootstrapManager.isInstalled(activity))
-            .put("message", if (BootstrapManager.isInstalled(activity)) "ready" else "runtime belum terpasang")
+            .put("ready", ready)
+            .put("message", if (ready) "runtime siap" else "runtime belum terpasang")
             .toString()
     } catch (e: Exception) {
         err(e.message ?: "error")

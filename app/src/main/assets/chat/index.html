@@ -10,7 +10,10 @@
 <header class="topbar">
   <div class="brand">
     <span class="logo">&gt;_</span>
-    <span class="title">NgodeAI <small id="runtime-badge">memuat…</small></span>
+    <div class="titles">
+      <span class="title">NgodeAI</span>
+      <span class="subtitle"><span class="dot" id="status-dot"></span><span id="status-text">memuat…</span></span>
+    </div>
   </div>
   <div class="topbar-actions">
     <button id="btn-clear" class="icon-btn" title="Percakapan baru">🗑</button>
@@ -25,9 +28,15 @@
     <div class="hints">
       <button class="hint" data-fill="Jelaskan struktur proyek di folder ini">Jelaskan struktur proyek ini</button>
       <button class="hint" data-fill="Buat fungsi debounce di JavaScript dengan test-nya">Buat fungsi debounce + test</button>
-      <button class="hint" data-fill="Temukan bug di file src/main dan perbaiki">Temukan &amp; perbaiki bug</button>
+      <button id="model-hint" class="hint model-hint">
+        <span class="dot" id="model-dot"></span>
+        <span class="mh-text">
+          <b id="model-hint-name">model default</b>
+          <small id="model-hint-meta">isi API key di ⚙️ untuk memuat model</small>
+        </span>
+        <span class="chev">›</span>
+      </button>
     </div>
-    <p class="note" id="welcome-note"></p>
   </div>
   <div id="messages"></div>
 </main>
@@ -45,16 +54,32 @@
 
     <label>Provider</label>
     <select id="set-provider">
+      <option value="ngodeai">ngodeai.net (utama)</option>
       <option value="anthropic">Anthropic (Claude)</option>
       <option value="openai">OpenAI</option>
       <option value="gemini">Google Gemini</option>
+      <option value="custom">Custom (OpenAI-compatible)</option>
     </select>
 
-    <label id="lbl-key">API Key</label>
-    <input id="set-key" type="password" placeholder="sk-…" autocomplete="off">
+    <label id="lbl-key">API Key <span class="req">*</span></label>
+    <input id="set-key" type="password" placeholder="ngodeai_live_…" autocomplete="off">
 
-    <label>Model <small>(opsional — kosong = default CLI)</small></label>
-    <input id="set-model" type="text" placeholder="mis. claude-sonnet-4-5">
+    <div class="status-row">
+      <span class="dot" id="dot-settings"></span>
+      <span id="latency-text">belum diukur</span>
+      <button id="btn-ping" class="mini-btn">uji</button>
+    </div>
+
+    <label>Model</label>
+    <div class="model-picker">
+      <select id="set-model"></select>
+      <button id="btn-reload-models" class="mini-btn" title="Muat ulang daftar model">⟳</button>
+    </div>
+    <div class="chip-row">
+      <button class="chip active" data-filter="all">Semua</button>
+      <button class="chip" data-filter="free">Free</button>
+      <button class="chip" data-filter="paid">Paid</button>
+    </div>
 
     <label>Folder proyek di perangkat</label>
     <input id="set-projectdir" type="text" placeholder="/sdcard/coding-sachet/proyekku">

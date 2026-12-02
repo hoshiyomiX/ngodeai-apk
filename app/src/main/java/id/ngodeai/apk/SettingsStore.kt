@@ -29,9 +29,10 @@ class SettingsStore(context: Context) {
 
     companion object {
         val KNOWN_KEYS = listOf(
-            "provider", "model", "projectDir",
+            "provider", "model", "projectDir", "baseUrl",
             "ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL",
-            "OPENAI_API_KEY", "GEMINI_API_KEY",
+            "OPENAI_API_KEY", "GEMINI_API_KEY", "CUSTOM_API_KEY",
+            "NGODEAI_API_KEY", "NGODEAI_BASE_URL",
         )
     }
 }
