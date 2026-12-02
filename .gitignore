@@ -9,8 +9,9 @@ local.properties
 *.iml
 .DS_Store
 
-# Aset runtime besar diunduh saat CI (jangan dikomit)
+# Aset runtime besar diunduh CI/lokal via scripts/prepare-assets.sh (jangan dikomit)
 app/src/main/assets/runtime/
+runtime-assets/
 
 # Runtime lokal
 runtime-cache/

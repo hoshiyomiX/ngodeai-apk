@@ -41,6 +41,21 @@ android {
         // Aset runtime besar (rootfs .tar.gz) jangan dikompres ulang AAPT
         noCompress += "tar.gz"
     }
+
+    sourceSets {
+        getByName("main") {
+            // -Pabi=<abi>  : APK per-ABI — srcDir menunjuk runtime-assets/runtime/<abi>
+            // tanpa -Pabi  : APK universal — srcDir runtime-assets/runtime (semua ABI)
+            // runtime-assets/ diisi scripts/prepare-assets.sh dan tidak dikomit.
+            val abi = (project.findProperty("abi") as String?)?.trim().orEmpty()
+            val runtimeDir = if (abi.isEmpty()) {
+                rootProject.layout.projectDirectory.dir("runtime-assets/runtime")
+            } else {
+                rootProject.layout.projectDirectory.dir("runtime-assets/runtime/$abi")
+            }
+            assets.srcDir(runtimeDir)
+        }
+    }
 }
 
 dependencies {
