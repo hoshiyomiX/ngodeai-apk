@@ -38,7 +38,7 @@ class NgodeAiCommonTest {
 
     @Test
     fun freeDetection_fromApiShape() {
-        val api = id.ngodeai.data.GatewayApi(kotlinx.coroutines.runBlocking { io.ktor.client.HttpClient() })
+        val api = id.ngodeai.data.GatewayApiParserOnly()
         val body = """{"data":[
             {"id":"m/free-one","name":"Free One","plan_class":"lite","route_tier":"shared","status":"active","context_window":32768,"pricing_usd":{"input":0,"output":0}},
             {"id":"m/paid-one:free","name":"Paid One Free","plan_class":"standard","status":"active","pricing_usd":{"input":2.5,"output":10}},
