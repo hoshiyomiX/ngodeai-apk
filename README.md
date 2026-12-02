@@ -35,14 +35,18 @@ disimpan di folder datanya sendiri (W^X). Untuk menjalankan `proot` dan
 
 ## Build
 
-Cukup:
-
 ```bash
-./gradlew assembleDebug        # atau via CI otomatis
+# siapkan runtime per-ABI ke runtime-assets/ (sekali, atau biarkan CI yang melakukannya)
+bash scripts/prepare-assets.sh                  # default: arm64-v8a x86_64
+ABIS=arm64-v8a bash scripts/prepare-assets.sh   # satu ABI saja
+
+gradle assembleDebug                 # APK universal (semua ABI di assets/runtime/<abi>/)
+gradle assembleDebug -Pabi=arm64-v8a # APK per-ABI (aset flat, hanya ABI tsb)
 ```
 
-Aset runtime (±90 MB) **tidak** dikomit — diunduh oleh
-`scripts/prepare-assets.sh` (juga jalan otomatis di CI).
+Aset runtime **tidak** dikomit — diunduh oleh `scripts/prepare-assets.sh`
+(otomatis di CI). ABI didukung: `arm64-v8a` dan `x86_64` (ngodeai-cli
+hanya menyediakan binary 64-bit).
 
 ## Struktur
 
@@ -51,9 +55,15 @@ app/src/main/
   assets/chat/        UI chat (html/css/js, offline)
   assets/runtime/     rootfs + binary (diunduh CI, di-gitignore)
   java/.../           MainActivity, ChatBridge, ProotBootstrap, ProotSession…
-.github/workflows/    build-apk.yml (CI: gradle + prepare-assets + APK)
+.github/workflows/    build-apk.yml (CI: universal + per-ABI -> pre-release rolling)
 scripts/              prepare-assets.sh
 ```
+
+## Unduh
+
+Setiap push ke `main` memperbarui [pre-release `pre-release`](https://github.com/hoshiyomiX/ngodeai-apk/releases/tag/pre-release)
+berisi: `NgodeAI-universal-*.apk`, `NgodeAI-arm64-v8a-*.apk`, `NgodeAI-x86_64-*.apk`
+(debug & release-unsigned). Release `v*` resmi tetap dibuat saat tag.
 
 ## Rencana lanjut
 
