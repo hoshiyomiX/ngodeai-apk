@@ -47,11 +47,28 @@ object BootstrapManager {
         return "runtime/${available.first()}"
     }
 
-    /** Buka aset runtime (rootfs/binary) menghormati kedua layout. */
+    /** Buka aset binary (ngodeai/proot) menghormati kedua layout. */
     fun openAsset(ctx: Context, name: String): java.io.InputStream {
         val dir = pickRuntimeAssetDir(ctx)
         val path = if (dir == null) name else "$dir/$name"
         return ctx.assets.open(path)
+    }
+
+    /**
+     * Buka rootfs: AAPT2 dapat mengubah nama .tar.gz menjadi .tar saat noCompress,
+     * jadi coba kedua nama.
+     */
+    fun openRootfs(ctx: Context): java.io.InputStream {
+        val dir = pickRuntimeAssetDir(ctx)
+        val candidates = if (dir == null) {
+            listOf("ubuntu-rootfs.tar.gz", "ubuntu-rootfs.tar")
+        } else {
+            listOf("$dir/ubuntu-rootfs.tar.gz", "$dir/ubuntu-rootfs.tar")
+        }
+        for (p in candidates) {
+            try { return ctx.assets.open(p) } catch (e: Exception) { /* coba nama berikutnya */ }
+        }
+        throw IOException("aset rootfs tidak ditemukan: $candidates")
     }
 
     fun isInstalled(ctx: Context): Boolean {
@@ -74,7 +91,7 @@ object BootstrapManager {
 
         // 1. Rootfs Ubuntu
         Log.i(TAG, "mengekstrak rootfs…")
-        openAsset(ctx, "ubuntu-rootfs.tar.gz").use {
+        openRootfs(ctx).use {
             TarGz.extract(it, File(dest, "rootfs"))
         }
 

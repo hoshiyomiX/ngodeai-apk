@@ -52,7 +52,8 @@ jobs:
         run: |
           for abi in $ABIS; do
             echo "=== build $abi ==="
-            gradle assembleDebug assembleRelease --no-daemon -Pabi=$abi
+            # clean: mergeDebugAssets bisa membawa sisa aset konfigurasi -Pabi sebelumnya
+            gradle clean assembleDebug assembleRelease --no-daemon -Pabi=$abi
             cp app/build/outputs/apk/debug/app-debug.apk   dist/NgodeAI-$abi-debug.apk
             cp app/build/outputs/apk/release/app-release-unsigned.apk dist/NgodeAI-$abi-release-unsigned.apk
           done
