@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "NgodeAI_APK"
-include(":app")
+include(":composeApp")

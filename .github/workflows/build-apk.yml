@@ -68,21 +68,32 @@ jobs:
       # ---------- Build: universal + per-ABI ----------
       - name: Build universal APK (semua ABI)
         run: |
-          gradle assembleDebug assembleRelease --no-daemon
+          gradle :composeApp:assembleDebug :composeApp:assembleRelease --no-daemon
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk   dist/NgodeAI-universal-debug.apk
-          cp app/build/outputs/apk/release/app-release.apk dist/NgodeAI-universal-release-signed.apk
+          cp composeApp/build/outputs/apk/debug/app-debug.apk   dist/NgodeAI-universal-debug.apk
+          cp composeApp/build/outputs/apk/release/app-release.apk dist/NgodeAI-universal-release-signed.apk
 
       - name: Build APK per-ABI
         run: |
           for abi in $ABIS; do
             echo "=== build $abi ==="
             # clean: mergeDebugAssets bisa membawa sisa aset konfigurasi -Pabi sebelumnya
-            gradle clean assembleDebug assembleRelease --no-daemon -Pabi=$abi
-            cp app/build/outputs/apk/debug/app-debug.apk   dist/NgodeAI-$abi-debug.apk
-            cp app/build/outputs/apk/release/app-release.apk dist/NgodeAI-$abi-release-signed.apk
+            gradle :composeApp:clean :composeApp:assembleDebug :composeApp:assembleRelease --no-daemon -Pabi=$abi
+            cp composeApp/build/outputs/apk/debug/app-debug.apk   dist/NgodeAI-$abi-debug.apk
+            cp composeApp/build/outputs/apk/release/app-release.apk dist/NgodeAI-$abi-release-signed.apk
           done
           ls -lh dist/
+
+
+      - name: Unit test (common, JVM)
+        run: gradle :composeApp:desktopTest --no-daemon
+
+      - name: Arsipkan mapping.txt (R8 deobfuscation)
+        uses: actions/upload-artifact@v4
+        with:
+          name: NgodeAI-mapping
+          path: composeApp/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: warn
 
       # ---------- Verifikasi signature ----------
       - name: Verifikasi signature (apksigner)
