@@ -11,4 +11,5 @@ expect object AppGraph {
     val storage: KeyValueStorage
     val platform: PlatformInfo
     val httpEngine: DirectHttpEngine
+    fun init(context: Any?)
 }

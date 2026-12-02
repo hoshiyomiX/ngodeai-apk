@@ -19,5 +19,5 @@ actual object AppGraph {
     @Volatile var appContext: android.content.Context? = null
         private set
 
-    fun init(context: android.content.Context) { appContext = context.applicationContext }
+    actual fun init(context: Any?) { appContext = (context as android.content.Context).applicationContext }
 }
