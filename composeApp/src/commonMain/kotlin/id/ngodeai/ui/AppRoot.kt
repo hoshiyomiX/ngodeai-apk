@@ -2,15 +2,22 @@ package id.ngodeai.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import id.ngodeai.data.ChatHttpApi
+import id.ngodeai.data.SettingsRepository
 import id.ngodeai.di.AppGraph
-import id.ngodeai.storage.SettingsRepository
 import id.ngodeai.viewmodel.ChatViewModel
 
-/** Root app — nav penuh menyusul di K3; saat ini chat langsung. */
+/** Root app (K2): chat langsung; nav penuh di K3. */
 @Composable
 fun AppRoot() {
+    val scope = rememberCoroutineScope()
     val vm = remember {
-        ChatViewModel(AppGraph.httpEngine, SettingsRepository(AppGraph.storage))
+        ChatViewModel(
+            settings = SettingsRepository(AppGraph.storage),
+            chatApi = ChatHttpApi(AppGraph.httpClient),
+            scope = scope,
+        )
     }
     ChatScreen(vm)
 }
