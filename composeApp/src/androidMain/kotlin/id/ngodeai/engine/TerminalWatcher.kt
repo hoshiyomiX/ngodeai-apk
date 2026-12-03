@@ -22,7 +22,7 @@ class TerminalWatcher(private val ctx: Context) {
           for p in /proc/[0-9]*; do
             pid=@P@{p##*/}
             [ -r "@P@p/cmdline" ] || continue
-            cmd=$(tr '\0' ' ' < "$p/cmdline" 2>/dev/null)
+            cmd=$(tr '\0' ' ' < "@P@p/cmdline" 2>/dev/null)
             case "@P@cmd" in
               *proot*|*ngodeai*|*watcher*|*bash\ -c*) continue ;;
               *./*|*/bin/*) ;;
@@ -32,7 +32,7 @@ class TerminalWatcher(private val ctx: Context) {
             cwd=$(readlink "@P@p/cwd" 2>/dev/null)
             state=$(awk '/^State:/{print $2}' "$p/status" 2>/dev/null)
             printf '{"pid":%s,"ppid":%s,"args":"%s","cwd":"%s","state":"%s"}\n' \
-              "@P@pid" "@P@{ppid:-0}" "$cmd" "@P@{cwd:-}" "@P@{state:-}"
+              "@P@pid" "@P@{ppid:-0}" "@P@cmd" "@P@{cwd:-}" "@P@{state:-}"
           done
           sleep 1
         done
