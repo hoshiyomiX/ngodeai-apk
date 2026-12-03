@@ -1,15 +1,13 @@
 package id.ngodeai.di
 
-import id.ngodeai.data.DirectHttpEngine
-import id.ngodeai.storage.KeyValueStorage
-import id.ngodeai.storage.PlatformInfo
-import io.ktor.client.HttpClient
+import id.ngodeai.viewmodel.ChatViewModel
+import id.ngodeai.viewmodel.SettingsViewModel
+import kotlinx.coroutines.CoroutineScope
 
-/** Service locator sederhana; actual di androidMain/desktopMain. */
+/** Service locator (expect); actual per-platform menyediakan engine & storage. */
 expect object AppGraph {
-    val httpClient: HttpClient
-    val storage: KeyValueStorage
-    val platform: PlatformInfo
-    val httpEngine: DirectHttpEngine
     fun init(context: Any?)
+    fun chatViewModel(scope: CoroutineScope): ChatViewModel
+    fun settingsViewModel(scope: CoroutineScope): SettingsViewModel
+    val platformName: String
 }

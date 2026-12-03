@@ -12,12 +12,17 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
- * State chat (v0.4): kirim via HTTP instan (K2) — router ke ProotCliEngine
- * menyusul K5. Feed tool-call (v4) ditampilkan di bubble assistant.
+ * Chat VM (v0.4/K5): engine router.
+ *  - ChatEngineHttp: instan (pra-bootstrap), tidak punya akses folder proyek.
+ *  - ChatEngineProot: agentic (CLI di proot), feed tool-call.
+ * Router: pakai proot bila runtime terpasang & modeAgent aktif; fallback HTTP.
  */
 class ChatViewModel(
     private val settings: SettingsRepository,
     private val chatApi: ChatHttpApi,
+    private val prootEngine: suspend (prompt: String, projectDir: String, s: id.ngodeai.data.model.NgodeSettings, onFeed: (ToolFeedItem) -> Unit) -> Pair<String, List<ToolFeedItem>>,
+    private val isRuntimeReady: () -> Boolean,
+    private val cancelProot: () -> Unit,
     private val scope: CoroutineScope,
 ) {
 
@@ -27,11 +32,15 @@ class ChatViewModel(
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy
 
-    /** Feed tool-call untuk bubble yang sedang berjalan (by index). */
     private val _liveFeed = MutableStateFlow<List<ToolFeedItem>>(emptyList())
     val liveFeed: StateFlow<List<ToolFeedItem>> = _liveFeed
 
+    private val _agentMode = MutableStateFlow(true) // default: agent bila runtime siap
+    val agentMode: StateFlow<Boolean> = _agentMode
+
     private var job: Job? = null
+
+    fun toggleAgentMode() { _agentMode.value = !_agentMode.value }
 
     fun send(prompt: String) {
         val text = prompt.trim()
@@ -44,15 +53,24 @@ class ChatViewModel(
         _liveFeed.value = emptyList()
         _busy.value = true
 
+        val useProot = _agentMode.value && isRuntimeReady()
         job = scope.launch {
             val t0 = nowMs()
             try {
-                val history = base
-                    .filter { it.role == "user" || it.role == "assistant" }
-                    .filter { it.content != "mengetik…" }
-                    .map { it.role to it.content }
-                val (answer, ms) = chatApi.chat(s, text, history)
-                replaceLast(ChatMessage(role = "assistant", content = answer, ms = ms, chars = answer.length))
+                if (useProot) {
+                    val (answer, feed) = prootEngine(text, s.projectDir, s) { item ->
+                        _liveFeed.value = _liveFeed.value + item
+                    }
+                    val ms = nowMs() - t0
+                    replaceLast(ChatMessage(role = "assistant", content = answer, ms = ms, chars = answer.length, feed = feed))
+                } else {
+                    val history = base
+                        .filter { it.role == "user" || it.role == "assistant" }
+                        .filter { it.content != "mengetik…" }
+                        .map { it.role to it.content }
+                    val (answer, ms) = chatApi.chat(s, text, history)
+                    replaceLast(ChatMessage(role = "assistant", content = answer, ms = ms, chars = answer.length))
+                }
             } catch (e: Exception) {
                 replaceLast(ChatMessage(role = "error", content = e.message ?: "galat tak diketahui"))
             } finally {
@@ -62,6 +80,7 @@ class ChatViewModel(
     }
 
     fun cancel() {
+        cancelProot()
         job?.cancel()
         job = null
         if (_busy.value) {
