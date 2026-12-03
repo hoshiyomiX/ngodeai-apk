@@ -1,7 +1,6 @@
 package id.ngodeai.viewmodel
 
 import id.ngodeai.data.ChatHttpApi
-import id.ngodeai.data.GatewayApi
 import id.ngodeai.data.SettingsRepository
 import id.ngodeai.data.model.ModelInfo
 import id.ngodeai.data.model.NgodeSettings

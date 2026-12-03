@@ -33,7 +33,7 @@ class ChatHttpApi(private val client: HttpClient) {
         withContext(Dispatchers.Default) {
             val creds = credentials(settings) ?: error("API key belum diisi (pengaturan → provider)")
             val t0 = nowMs()
-            val res = client.post(GatewayApi.trimBase(creds.baseUrl) + "/chat/completions") {
+            val res = client.post(GatewayUrl.trimBase(creds.baseUrl) + "/chat/completions") {
                 header("Authorization", "Bearer ${creds.apiKey}")
                 contentType(ContentType.Application.Json)
                 setBody(
@@ -69,7 +69,7 @@ class ChatHttpApi(private val client: HttpClient) {
 
     /** GET /models → hasil mentah (JSON string); error dilempar. */
     suspend fun fetchModelsRaw(apiKey: String, baseUrl: String): String = withContext(Dispatchers.Default) {
-        val res = client.get(GatewayApi.trimBase(baseUrl) + "/models") {
+        val res = client.get(GatewayUrl.trimBase(baseUrl) + "/models") {
             header("Authorization", "Bearer $apiKey")
         }
         val body = res.bodyAsText()
@@ -88,7 +88,7 @@ class ChatHttpApi(private val client: HttpClient) {
         val creds = credentials(settings) ?: return PingResult(false, 0, "API key belum diisi")
         val t0 = nowMs()
         return try {
-            val res = client.get(GatewayApi.trimBase(creds.baseUrl) + "/models") {
+            val res = client.get(GatewayUrl.trimBase(creds.baseUrl) + "/models") {
                 header("Authorization", "Bearer ${creds.apiKey}")
             }
             PingResult(

@@ -9,7 +9,7 @@ import kotlinx.serialization.json.put
 /** Pembangun request chat (pure, testable). */
 object ChatRequestBuilder {
 
-    fun url(baseUrl: String): String = GatewayApi.trimBase(baseUrl) + "/chat/completions"
+    fun url(baseUrl: String): String = GatewayUrl.trimBase(baseUrl) + "/chat/completions"
 
     fun body(model: String, prompt: String): String = buildJsonObject {
         put("model", model)
