@@ -30,7 +30,7 @@ class TerminalWatcher(private val ctx: Context) {
             esac
             ppid=$(awk '/^PPid:/{print $2}' "@P@p/status" 2>/dev/null)
             cwd=$(readlink "@P@p/cwd" 2>/dev/null)
-            state=$(awk '/^State:/{print $2}' "$p/status" 2>/dev/null)
+            state=$(awk '/^State:/{print $2}' "@P@p/status" 2>/dev/null)
             printf '{"pid":%s,"ppid":%s,"args":"%s","cwd":"%s","state":"%s"}\n' \
               "@P@pid" "@P@{ppid:-0}" "@P@cmd" "@P@{cwd:-}" "@P@{state:-}"
           done
