@@ -3,32 +3,30 @@ package id.ngodeai.engine
 import android.content.Context
 import android.util.Log
 import id.ngodeai.data.model.NgodeSettings
+import id.ngodeai.data.model.ToolFeedItem
+import id.ngodeai.viewmodel.ToolFeedParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * Menjalankan ngodeai-cli di dalam proot (dipindah dari ProotSession, v0.3):
- * - API key lewat FILE config (permission 600), bukan env — tertutup dari
- *   /proc/<pid>/environ (temuan audit).
- * - argv standard upstream: -c <dir> -p <prompt> (+ --debug untuk feed K4).
- * - TANPA modifikasi upstream (audit 2026-12-02).
+ * Engine CLI via proot (v0.4): argv standard upstream tanpa fork.
+ * - API key via FILE config (600) — tertutup dari /proc environ.
+ * - stderr `--debug` → ToolFeedParser (sumber A feed).
+ * - TerminalWatcher (sumber B) opsional via collectFeed=true.
  */
 class ProotCliEngine(private val ctx: Context) {
 
     @Volatile private var currentProcess: Process? = null
+    private val feedParser = ToolFeedParser()
 
-    /**
-     * Jalankan satu prompt (non-interaktif). Streaming stdout via onLine.
-     * stderr diserap utk feed (K4); keluaran final = stdout.
-     */
     suspend fun runPrompt(
         prompt: String,
         projectDir: String,
         settings: NgodeSettings,
-        onLine: ((String) -> Unit)? = null,
-        onStderrLine: ((String) -> Unit)? = null,
-    ): String = withContext(Dispatchers.IO) {
+        collectFeed: Boolean = true,
+        onFeed: ((ToolFeedItem) -> Unit)? = null,
+    ): Pair<String, List<ToolFeedItem>> = withContext(Dispatchers.IO) {
         val rt = BootstrapManager.runtimeDir(ctx)
         val rootfs = File(rt, "rootfs")
         BootstrapManager.ensureRootfsDirs(rootfs)
@@ -36,7 +34,7 @@ class ProotCliEngine(private val ctx: Context) {
 
         val proot = File(rt, "proot")
         val ngodeai = File(rt, "ngodeai")
-        require(proot.exists() && ngodeai.exists()) { "runtime belum lengkap (proot/ngodeai hilang)" }
+        require(proot.exists() && ngodeai.exists()) { "runtime belum terpasang" }
 
         val cmd = mutableListOf(
             proot.absolutePath,
@@ -50,45 +48,48 @@ class ProotCliEngine(private val ctx: Context) {
             "-w", projectDir,
             "/usr/bin/env", "-u", "LD_PRELOAD",
             "HOME=/root",
-            "NGODEAI_DATA_DIR=/root/.ngodeai", // config di sini (file 600)
+            "NGODEAI_DATA_DIR=/root/.ngodeai",
             "TMPDIR=/tmp",
             "PATH=/usr/local/bin:/usr/bin:/bin",
         )
         cmd.add(ngodeai.absolutePath)
         cmd.add("-c"); cmd.add(projectDir)
         cmd.add("-p"); cmd.add(prompt)
-        // cmd.add("--debug") // K4: feed tool-call via stderr
+        if (collectFeed && onFeed != null) cmd.add("--debug")
 
-        Log.i(TAG, "proot run (prompt ${prompt.length} char)")
+        Log.i(TAG, "proot run (prompt ${prompt.length} char, feed=$collectFeed)")
         val proc = ProcessBuilder(cmd).redirectErrorStream(false).start()
         currentProcess = proc
 
         val out = StringBuilder()
+        val feed = mutableListOf<ToolFeedItem>()
+
         val outReader = Thread {
-            proc.inputStream.bufferedReader().forEachLine { line ->
-                out.appendLine(line)
-                onLine?.invoke(line)
+            proc.inputStream.bufferedReader().forEachLine { out.appendLine(it) }
+        }.apply { isDaemon = true; start() }
+
+        val errReader = if (collectFeed && onFeed != null) Thread {
+            proc.errorStream.bufferedReader().forEachLine { line ->
+                feedParser.parseLine(line)?.let { item ->
+                    feed.add(item)
+                    onFeed.invoke(item)
+                }
             }
-        }.apply { isDaemon = true; start() }
-        val errReader = Thread {
-            proc.errorStream.bufferedReader().forEachLine { line -> onStderrLine?.invoke(line) }
-        }.apply { isDaemon = true; start() }
+        }.apply { isDaemon = true; start() } else null
 
         try {
             val code = proc.waitFor()
             outReader.join(5_000)
-            errReader.join(2_000)
+            errReader?.join(2_000)
             val text = out.toString().ifBlank { "(tanpa keluaran)" }
-            if (code == 0) text
+            if (code == 0) text to feed
             else throw IllegalStateException("CLI exit $code:\n${text.takeLast(2000)}")
         } finally {
             currentProcess = null
         }
     }
 
-    fun cancel() {
-        currentProcess?.destroy()
-    }
+    fun cancel() { currentProcess?.destroy() }
 
     companion object { private const val TAG = "ProotCliEngine" }
 }
