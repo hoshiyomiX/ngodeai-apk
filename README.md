@@ -6,26 +6,21 @@ Chat AI **berfokus untuk coding** di Android: [ngodeai-cli](https://github.com/f
 dijalankan di dalam rootfs **Ubuntu 24.04 arm64** via **proot** (Tanpa root),
 UI-nya WebView chat + editor ringan.
 
-## Arsitektur
+## Arsitektur (v0.3 — KMP + Compose)
 
 ```
-┌─────────────────────────────── APK ───────────────────────────────┐
-│  WebView (assets/chat)  ⇄  ChatBridge (JavascriptInterface)       │
-│                                    │                              │
-│                            ProotSession                           │
-│                                    │ exec                         │
-│              proot -0 -r rootfs/…  ─ ngodeai -c <project> -p "…"   │
-└───────────────────────────────────────────────────────────────────┘
+composeApp/
+  commonMain   UI Compose (chat + settings) · MarkdownParser · GatewayApi (Ktor)
+               ChatViewModel (router: HTTP instan ⇄ proot agent + feed) · NgodeConfigWriter
+  androidMain  MainActivity · ProotCliEngine (argv upstream tanpa fork, key via file 600)
+               BootstrapManager (rootfs+ngodeai+proot+ripgrep) · TarGz · TerminalWatcher (ndjson)
+  commonTest   markdown golden · free/paid klasifikasi · config writer
 ```
 
-- **WebView chat UI** — offline penuh, markdown + blok kode + tombol salin,
-  pengaturan (provider, API key, model, folder proyek).
-- **ChatBridge** — jembatan JS ⇄ Kotlin (prompt → CLI → balasan).
-- **ProotBootstrap** — pasang runtime saat dijalankan pertama:
-  rootfs Ubuntu, binary `ngodeai`, `proot` (diunduh CI, dibundel di assets).
-- **ProotSession** — menyusun argumen proot (`-0 -r`, bind `/sdcard`,
-  `/dev`, `/proc`, `/sys`, DNS), env `ANTHROPIC_API_KEY` dll, lalu
-  `ngodeai -c <dir> -p <prompt>` (mode non-interaktif CLI).
+- **Chat instan** via HTTP sejak detik pertama (pra-bootstrap).
+- **Mode [agent]**: ngodeai-cli di proot Ubuntu; eksekusi tool tampil sebagai
+  feed di dalam chat (ToolFeedCard), bukan terminal terpisah.
+- **Provider**: ngodeai.net (utama) atau custom = baseUrl + apiKey.
 
 ## Kenapa targetSdk 28?
 
