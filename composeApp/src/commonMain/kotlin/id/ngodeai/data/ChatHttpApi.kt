@@ -3,6 +3,7 @@ package id.ngodeai.data
 import id.ngodeai.data.model.NgodeSettings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.post
+import io.ktor.client.request.header
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.contentType

@@ -37,6 +37,8 @@ data class ProviderCreds(val apiKey: String, val baseUrl: String)
  */
 class DirectHttpEngine(private val client: HttpClient) {
 
+    private val parser = GatewayApiParserOnly()
+
     private val json = Json { ignoreUnknownKeys = true }
 
     suspend fun chat(
@@ -84,7 +86,7 @@ class DirectHttpEngine(private val client: HttpClient) {
 
     suspend fun models(settings: NgodeSettings): Result<List<ModelInfo>> {
         val creds = credentials(settings) ?: return Result.failure(IllegalStateException("API key belum diisi"))
-        return runCatching { parseModels(fetchModelsRaw(creds.apiKey, creds.baseUrl)) }
+        return runCatching { parser.parseModels(fetchModelsRaw(creds.apiKey, creds.baseUrl)) }
     }
 
     suspend fun fetchModelsRaw(apiKey: String, baseUrl: String): String =
