@@ -35,7 +35,7 @@ class ChatHttpApi(private val client: HttpClient) {
         val t0 = currentTimeMs()
         val res = client.post(ChatRequestBuilder.url(base)) {
             contentType(ContentType.Application.Json)
-            io.ktor.client.request.header("Authorization", "Bearer $key")
+            header("Authorization", "Bearer $key")
             setBody(ChatRequestBuilder.body(modelOr(settings), prompt))
         }
         val body = res.bodyAsText()
