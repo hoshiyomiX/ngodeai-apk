@@ -1,6 +1,7 @@
 package id.ngodeai
 
 import android.content.Context
+import id.ngodeai.engine.CrashGuard
 
 /**
  * Application class v0.3.3: CrashGuard + AppLog ter-install di
