@@ -9,6 +9,7 @@ import io.ktor.http.contentType
 import io.ktor.http.ContentType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 
 /** Chat non-streaming via HTTP (OpenAI-compatible). Tax diperluas di K4. */
 class ChatHttpApi(private val client: HttpClient) {
