@@ -20,19 +20,19 @@ class TerminalWatcher(private val ctx: Context) {
         # emit ndjson proses turunan shell agent (skipped 3 level: bash/proot/env)
         while true; do
           for p in /proc/[0-9]*; do
-            pid=${p##*/}
-            [ -r "$p/cmdline" ] || continue
+            pid=@P@{p##*/}
+            [ -r "@P@p/cmdline" ] || continue
             cmd=$(tr '\0' ' ' < "$p/cmdline" 2>/dev/null)
-            case "$cmd" in
+            case "@P@cmd" in
               *proot*|*ngodeai*|*watcher*|*bash\ -c*) continue ;;
               *./*|*/bin/*) ;;
               *) continue ;;
             esac
-            ppid=$(awk '/^PPid:/{print $2}' "$p/status" 2>/dev/null)
-            cwd=$(readlink "$p/cwd" 2>/dev/null)
+            ppid=$(awk '/^PPid:/{print $2}' "@P@p/status" 2>/dev/null)
+            cwd=$(readlink "@P@p/cwd" 2>/dev/null)
             state=$(awk '/^State:/{print $2}' "$p/status" 2>/dev/null)
             printf '{"pid":%s,"ppid":%s,"args":"%s","cwd":"%s","state":"%s"}\n' \
-              "$pid" "${ppid:-0}" "$cmd" "${cwd:-}" "${state:-}"
+              "@P@pid" "@P@{ppid:-0}" "$cmd" "@P@{cwd:-}" "@P@{state:-}"
           done
           sleep 1
         done
@@ -46,7 +46,7 @@ class TerminalWatcher(private val ctx: Context) {
     suspend fun collectWhile(process: Process): List<String> = withContext(Dispatchers.IO) {
         val rt = BootstrapManager.runtimeDir(ctx)
         val script = File(ctx.cacheDir, "ndwatch.sh")
-        script.writeText(watcherScript())
+        script.writeText(watcherScript().replace("@P@", "$"))
         script.setExecutable(true)
 
         val watcher = ProcessBuilder(
