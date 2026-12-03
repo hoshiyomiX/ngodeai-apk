@@ -9,6 +9,9 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.contentType
 import io.ktor.http.ContentType
 import kotlinx.coroutines.Dispatchers
+import id.ngodeai.data.model.ModelInfo
+import id.ngodeai.data.model.PingResult
+import id.ngodeai.storage.nowMs
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
@@ -59,3 +62,49 @@ class ChatHttpApi(private val client: HttpClient) {
 
     private fun currentTimeMs(): Long = id.ngodeai.storage.nowMs()
 }
+
+    /** GET /models → hasil mentah (JSON string); error dilempar. */
+    suspend fun fetchModelsRaw(apiKey: String, baseUrl: String): String = withContext(Dispatchers.Default) {
+        val res = client.get(GatewayApi.trimBase(baseUrl) + "/models") {
+            header("Authorization", "Bearer $apiKey")
+        }
+        val body = res.bodyAsText()
+        require(res.status.value in 200..299) { "HTTP ${res.status.value}: ${body.take(200)}" }
+        body
+    }
+
+    /** Daftar model ternormalisasi dari settings aktif. */
+    suspend fun models(settings: NgodeSettings): List<ModelInfo> {
+        val creds = credentials(settings) ?: error("API key belum diisi")
+        val raw = fetchModelsRaw(creds.apiKey, creds.baseUrl)
+        return GatewayApiParserOnly().parseModels(raw)
+    }
+
+    /** Ukur latensi HTTP (GET /models). */
+    suspend fun ping(settings: NgodeSettings): PingResult {
+        val creds = credentials(settings) ?: return PingResult(false, 0, "API key belum diisi")
+        val t0 = nowMs()
+        return try {
+            val res = client.get(GatewayApi.trimBase(creds.baseUrl) + "/models") {
+                header("Authorization", "Bearer ${creds.apiKey}")
+            }
+            PingResult(
+                ok = res.status.value in 200..299,
+                ms = nowMs() - t0,
+                error = if (res.status.value in 200..299) null else "HTTP ${res.status.value}",
+            )
+        } catch (e: Exception) {
+            PingResult(ok = false, ms = nowMs() - t0, error = e.message ?: "jaringan gagal")
+        }
+    }
+
+    /** Pasangan (apiKey, baseUrl) sesuai provider; null bila belum lengkap. */
+    fun credentials(settings: NgodeSettings): ProviderCreds? = when (settings.provider) {
+        "ngodeai" ->
+            if (settings.ngodeaiApiKey.isBlank()) null
+            else ProviderCreds(settings.ngodeaiApiKey, NgodeConfigWriter.NGODEAI_BASE_URL)
+        "custom" ->
+            if (settings.customApiKey.isBlank() || settings.customBaseUrl.isBlank()) null
+            else ProviderCreds(settings.customApiKey, settings.customBaseUrl)
+        else -> null
+    }

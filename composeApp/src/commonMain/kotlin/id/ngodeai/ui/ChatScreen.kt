@@ -43,7 +43,7 @@ import id.ngodeai.viewmodel.ChatViewModel
 
 /** Layar chat (K2): bubbles, pending, error, markdown, speed foot. */
 @Composable
-fun ChatScreen(vm: ChatViewModel) {
+fun ChatScreen(vm: ChatViewModel, onOpenSettings: () -> Unit = {}) {
     val messages by vm.messages.collectAsState()
     val busy by vm.busy.collectAsState()
     val listState = rememberLazyListState()
@@ -59,6 +59,8 @@ fun ChatScreen(vm: ChatViewModel) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(">_ NgodeAI", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.width(8.dp))
+            Text("⚙", modifier = Modifier.clickable { onOpenSettings() }, fontSize = 18.sp)
             Spacer(Modifier.width(8.dp))
             Text(
                 if (busy) "menjalankan…" else "siap",
