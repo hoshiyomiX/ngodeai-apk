@@ -82,7 +82,7 @@ jobs:
       # ---------- Build: universal + per-ABI ----------
       - name: Build universal APK (semua ABI)
         run: |
-          gradle :composeApp:assembleDebug :composeApp:assembleRelease --no-daemon
+          gradle --rerun-tasks :composeApp:assembleDebug :composeApp:assembleRelease --no-daemon
           mkdir -p dist
           cp "$(find composeApp/build/outputs/apk/debug -name '*.apk' | head -1)"   dist/NgodeAI-universal-debug.apk
           cp "$(find composeApp/build/outputs/apk/release -name '*.apk' | head -1)" dist/NgodeAI-universal-release-signed.apk
