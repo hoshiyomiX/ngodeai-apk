@@ -56,7 +56,6 @@ class SettingsViewModel(
         scope.launch {
             try {
                 _models.value = chatApi.models(_state.value)
-                    .getOrThrow()
                     .filter { it.active }
                     .sortedWith(compareByDescending<ModelInfo> { it.free }.thenBy { it.name })
                 _modelsError.value = null
