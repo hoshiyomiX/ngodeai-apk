@@ -1,6 +1,5 @@
 package id.ngodeai.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -40,13 +39,15 @@ import id.ngodeai.ui.theme.Surface
 import id.ngodeai.ui.theme.TextMuted
 import id.ngodeai.viewmodel.SettingsViewModel
 
-/** Layar pengaturan (K3): provider ngodeai default + custom baseUrl+apiKey. */
+/** Layar pengaturan (v0.3.1): provider + model + projectDir + logcat tools. */
 @Composable
 fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
     val state by vm.state.collectAsState()
     val ping by vm.ping.collectAsState()
     val models by vm.models.collectAsState()
     val modelsError by vm.modelsError.collectAsState()
+    val dumpResult by vm.dumpResult.collectAsState()
+    val dumping by vm.dumping.collectAsState()
 
     var provider by remember(state.provider) { mutableStateOf(state.provider) }
     var ngodeaiKey by remember(state.provider) { mutableStateOf(state.ngodeaiApiKey) }
@@ -54,7 +55,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
     var customBase by remember(state.provider) { mutableStateOf(state.customBaseUrl) }
     var model by remember(state.provider) { mutableStateOf(state.model) }
     var projectDir by remember(state.provider) { mutableStateOf(state.projectDir) }
-    var filter by remember { mutableStateOf("all") } // all | free | paid
+    var filter by remember { mutableStateOf("all") }
 
     LaunchedEffect(Unit) { vm.startPingLoop(); vm.reloadModels() }
 
@@ -109,7 +110,6 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
             )
         }
 
-        // ping dot + latensi
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatusDot(ping?.ok)
             Text(
@@ -156,11 +156,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
                         StatusDot(if (model == m.id) true else null)
                         Spacer(Modifier.width(8.dp))
                         Text(m.name, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                        Text(
-                            if (m.free) "free" else "$${m.costIn}/M",
-                            fontSize = 11.sp,
-                            color = TextMuted,
-                        )
+                        Text(if (m.free) "free" else "$${m.costIn}/M", fontSize = 11.sp, color = TextMuted)
                     }
                 }
             }
@@ -173,6 +169,29 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
             label = { Text("Folder proyek di perangkat") },
             modifier = Modifier.fillMaxWidth(),
         )
+
+        // ---------- Diagnostik (v0.3.1) ----------
+        Text("Diagnostik", fontSize = 12.sp, color = TextMuted)
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    "Log app dicatat sejak aplikasi dibuka (buffer memori). Dump manual atau saat crash ditulis ke /sdcard/ngoding-logcat.txt",
+                    fontSize = 11.sp, color = TextMuted,
+                )
+                Button(
+                    onClick = { vm.dumpLogcatNow() },
+                    enabled = !dumping,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(if (dumping) "menulis…" else "Dump logcat sekarang") }
+                if (dumpResult != null) {
+                    Text(dumpResult!!, fontSize = 11.sp, color = if (dumpResult!!.startsWith("tersimpan")) Accent else MaterialTheme.colorScheme.error)
+                }
+            }
+        }
 
         Button(
             onClick = {

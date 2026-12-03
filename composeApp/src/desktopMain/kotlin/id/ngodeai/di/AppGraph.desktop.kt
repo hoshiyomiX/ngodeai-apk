@@ -9,7 +9,7 @@ import id.ngodeai.viewmodel.SettingsViewModel
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
 
-/** Actual JVM/desktop (test): in-memory, tanpa proot. */
+/** Actual JVM/desktop (test): in-memory, tanpa proot/logcat. */
 actual object AppGraph {
     private val map = mutableMapOf<String, String>()
     private val kv = object : KeyValueStorage {
@@ -36,5 +36,5 @@ actual object AppGraph {
     )
 
     actual fun settingsViewModel(scope: CoroutineScope): SettingsViewModel =
-        SettingsViewModel(settings = settingsRepo, chatApi = chatApi, scope = scope)
+        SettingsViewModel(settings = settingsRepo, chatApi = chatApi, scope = scope) // tanpa dumpLogcat
 }

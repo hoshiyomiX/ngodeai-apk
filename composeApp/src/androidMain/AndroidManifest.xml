@@ -4,6 +4,8 @@
     <!-- INTERNET dibutuhkan proses child (ngodeai di dalam proot) untuk
          mengakses API provider; permission diwarisi proses anak. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- /sdcard/ngoding-logcat.txt: targetSdk 28 → install-time permission (tanpa runtime ask) -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 
     <application
         android:allowBackup="true"

@@ -8,19 +8,23 @@ import id.ngodeai.data.model.PingResult
 import id.ngodeai.storage.nowMs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
- * Settings VM (K3): ping dot 30 dtk + latensi; daftar model + filter.
+ * Settings VM (+L3): state pengaturan, ping dot, models, dan logcat dump.
  */
 class SettingsViewModel(
     private val settings: SettingsRepository,
     private val chatApi: ChatHttpApi,
     private val scope: CoroutineScope,
+    /** Dump logcat ke file; null di platform tanpa logcat (JVM test). */
+    private val dumpLogcat: (reason: String) -> String? = { null },
 ) {
 
     private val _state = MutableStateFlow(settings.load())
@@ -34,6 +38,12 @@ class SettingsViewModel(
 
     private val _modelsError = MutableStateFlow<String?>(null)
     val modelsError: StateFlow<String?> = _modelsError
+
+    private val _dumpResult = MutableStateFlow<String?>(null)
+    val dumpResult: StateFlow<String?> = _dumpResult
+
+    private val _dumping = MutableStateFlow(false)
+    val dumping: StateFlow<Boolean> = _dumping
 
     private var pingJob: Job? = null
 
@@ -61,6 +71,17 @@ class SettingsViewModel(
             } catch (e: Exception) {
                 _modelsError.value = e.message ?: "gagal memuat model"
             }
+        }
+    }
+
+    /** Tombol manual "dump logcat" — I/O di IO dispatcher, hasil tampil inline. */
+    fun dumpLogcatNow() {
+        if (_dumping.value) return
+        _dumping.value = true
+        scope.launch {
+            val res = withContext(Dispatchers.IO) { dumpLogcat("manual") }
+            _dumpResult.value = res ?: "logcat tidak tersedia di platform ini"
+            _dumping.value = false
         }
     }
 
