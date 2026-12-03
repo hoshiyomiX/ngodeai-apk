@@ -1,39 +1,34 @@
 package id.ngodeai.engine
 
+import android.content.Context
+
 /**
- * CrashGuard v0.3.2: handler crash yang TIDAK PERNAH melempar.
- * Tulis crash report ke /sdcard/ngoding-logcat.txt (append) lalu delegasi
- * ke handler default sistem.
+ * CrashGuard v0.3.3: ter-install dari NgodeApp.attachBaseContext (fase PALING
+ * awal, sebelum Activity). Tulis crash report via AppLog.writeReport
+ * (app-specific dir — PASTI writable), lalu delegasi ke handler default.
+ * Tidak pernah melempar.
  */
 object CrashGuard {
 
-    fun install(context: android.content.Context) {
+    fun install(context: Context) {
         val appContext = context.applicationContext
+        AppLog.init(appContext)
         val previous = Thread.getDefaultUncaughtExceptionHandler()
 
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-            // Semua langkah di-guard: menulis crash report tidak boleh crash lagi
             val detail = runCatching {
                 buildString {
                     appendLine("stacktrace:")
                     appendLine(throwable.stackTraceToString())
                     appendLine("thread: ${thread.name}")
+                    appendLine("app version: 0.3.3")
                     appendLine()
-                    appendLine("--- logcat buffer ---")
-                    id.ngodeai.engine.LogcatRecorder.get()?.snapshot()?.forEach { appendLine(it) }
+                    appendLine("--- breadcrumbs (AppLog buffer) ---")
+                    AppLog.snapshot().forEach { appendLine(it) }
                 }.toString()
             }.getOrDefault("gagal kumpulkan detail: ${throwable.message}")
 
-            runCatching {
-                val file = java.io.File("/sdcard", LogcatRecorder.LOG_FILE)
-                file.parentFile?.mkdirs()
-                file.appendText(
-                    "\n===== CRASH @ " +
-                        java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
-                            .format(java.util.Date()) +
-                        " =====\n" + detail + "\n"
-                )
-            }
+            runCatching { AppLog.writeReport("CRASH", detail) }
             runCatching { previous?.uncaughtException(thread, throwable) }
         }
     }
